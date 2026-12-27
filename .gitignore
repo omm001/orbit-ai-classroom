@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+models/
+*.gguf
+*.part
+*.env
+.env*
+Orbit-backup*.json
+qa-results/
+.DS_Store
+*.log
+*.pem
+*.key
+Orbit-classroom*.html
+Orbit-lesson*.txt
+Orbit-project*.zip
