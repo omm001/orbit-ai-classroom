@@ -1,4 +1,4 @@
-"""Exercise the offline Hindi, English and Hinglish classes in a fresh Chromium profile."""
+"""Exercise the offline classes and, with --ai, multilingual tutoring from personal notes."""
 import argparse
 import json
 import os
@@ -61,6 +61,15 @@ def run(browser, base, width):
         go("pick:AI Teacher")
         go("use:cell")
         check_language("Hindi")
+        go("settings:setup")
+        setup = page.locator("#localTutorGuide")
+        expect(setup).to_have_js_property("open", True)
+        expect(setup).to_contain_text("python3 start.py")
+        expect(setup).to_contain_text(DEVANAGARI)
+        expect(setup.locator("a").first).to_have_attribute("href", re.compile("main.zip$"))
+        fits()
+        go("return")
+        check_language("Hindi")
         for language in ("English", "Hinglish"):
             page.locator("#teacherLang").select_option(language)
             check_language(language)
@@ -113,14 +122,58 @@ def run(browser, base, width):
         page.context.close()
 
 
+def run_ai(browser, base):
+    """Translate notes and ask the actual local teacher for two new answers."""
+    page = browser.new_page(viewport={"width": 1200, "height": 860}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(30000)
+    try:
+        page.goto(base.rstrip("/") + "/")
+        page.locator("#homeLang").select_option("Hindi")
+        page.locator('[data-go="new"]:visible').first.click()
+        form = page.locator("#composer")
+        form.locator("[name=title]").fill("Photosynthesis")
+        form.locator("[name=notes]").fill(
+            "Plants use sunlight to make food from carbon dioxide and water. "
+            "During photosynthesis, plants release oxygen."
+        )
+        form.locator("[name=guided]").check()
+        form.locator("[type=submit]").click()
+        for lang, question, pattern in [
+            ("Hindi", "पौधों को सूरज की रोशनी क्यों चाहिए?", DEVANAGARI),
+            ("Hinglish", "Plants ko sunlight kyun chahiye?", ROMAN_HINDI),
+        ]:
+            page.locator("#teacherLang").select_option(lang)
+            reply = page.locator(".teacherText")
+            expect(reply).to_contain_text(pattern, timeout=60000)
+            page.locator("#teacherAsk input").fill(question)
+            with page.expect_response(lambda r: r.url.endswith("/api/teacher"), timeout=250000) as event:
+                page.locator('#teacherAsk button[type="submit"]').click()
+            response = event.value
+            assert response.request.post_data_json["language"] == lang
+            result = response.json()
+            assert response.ok and pattern.search(result.get("text", "")), result
+            if lang == "Hinglish":
+                assert not DEVANAGARI.search(result["text"]), result
+            expect(reply).to_contain_text(result["text"].strip()[:40])
+            print(f"PASS private {lang} lesson and generated answer", flush=True)
+        assert not errors, errors
+    finally:
+        page.context.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="http://127.0.0.1:3000")
+    parser.add_argument("--ai", action="store_true", help="Also test local translation and Qwen")
     args = parser.parse_args()
     with sync_playwright() as pw:
         chromium = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
             for viewport_width in (1360, 390):
                 run(chromium, args.base, viewport_width)
+            if args.ai:
+                run_ai(chromium, args.base)
         finally:
             chromium.close()

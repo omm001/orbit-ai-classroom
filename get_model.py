@@ -21,14 +21,22 @@ LANGUAGE_PACKS = {
 }
 
 
+LANGUAGE_FILES = ("model/model.bin", "model/shared_vocabulary.txt", "sentencepiece.model", "README.md")
+
+
+def language_ready(pair):
+    folder = MODEL.parent / pair
+    marker = folder / ".installed"
+    return (marker.is_file() and marker.read_text() == LANGUAGE_PACKS[pair][1]
+            and all((folder / file).is_file() for file in LANGUAGE_FILES))
+
+
 def install_languages():
     """Fetch pinned Argos Translate packs and extract only the runtime data and credits."""
     for pair, (size, checksum) in LANGUAGE_PACKS.items():
         folder = MODEL.parent / pair
-        files = ["model/model.bin", "model/shared_vocabulary.txt", "sentencepiece.model", "README.md"]
         marker = folder / ".installed"
-        if (marker.exists() and marker.read_text() == checksum
-                and all((folder / f).is_file() for f in files)):
+        if language_ready(pair):
             continue
         folder.mkdir(parents=True, exist_ok=True)
         archive = folder / "download.part"
@@ -46,7 +54,7 @@ def install_languages():
         if total != size or digest.hexdigest() != checksum:
             raise SystemExit(f"Unable to verify {pair} language pack. Retry the download.")
         with zipfile.ZipFile(archive) as bundle:
-            for file in files:
+            for file in LANGUAGE_FILES:
                 target = folder / file
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.open(pair + "/" + file) as source, target.open("wb") as output:

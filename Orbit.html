@@ -4,6 +4,28 @@
   Save as Orbit.html, then open in a modern browser.
   On-device study needs no installation or account. Refer to Settings for optional connections.
   Personal content stays in browser storage unless you use a connected model or export a backup.
+
+MIT License
+
+Copyright (c) 2026 Orbit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 -->
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236043dc'/%3E%3Cg stroke='white' stroke-width='2' fill='none'%3E%3Ccircle cx='16' cy='16' r='8'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='5' transform='rotate(-30 16 16)'/%3E%3C/g%3E%3C/svg%3E"><title>Orbit • Personal classroom</title><style>body{margin:0;background:#f8f9fd}body:has(#orbit-study.dark){background:#161724}#orbit-study{min-height:100vh}</style></head><body>
 <div id="orbit-study"></div>
@@ -118,6 +140,10 @@
 #orbit-study .drop{border:2px dashed #a39add;border-radius:16px;padding:20px 12px;background:var(--wash);cursor:pointer;text-align:center;color:var(--accent);display:flex;gap:8px;justify-content:center;align-items:center}
 #orbit-study .drop input{position:absolute;opacity:0;max-width:1px!important;height:1px;pointer-events:none}
 #orbit-study .drop:focus-within{outline:3px solid var(--accent)}
+#orbit-study #localTutorGuide summary,#orbit-study #localTutorGuide a{color:var(--accent);font-weight:650}
+#orbit-study #localTutorGuide code{border-radius:8px;background:var(--paper);border:1px solid var(--edge);padding:6px 9px;display:inline-block;font-size:13px;user-select:all;max-width:100%;overflow-wrap:anywhere}
+#orbit-study #localTutorGuide summary{line-height:1.5}
+#orbit-study #localTutorGuide[open] summary{margin-bottom:12px}
 #orbit-study details>summary{cursor:pointer;font-weight:600;list-style-position:inside}
 #orbit-study summary+div{margin-top:12px}
 #orbit-study .hide,#orbit-study [hidden]{display:none!important}
@@ -760,11 +786,27 @@ ${hosted?`<label>Teaching style<select name="method"><option value="instant">Ins
 <label class="checkRow"><input type="checkbox" name="guided" ${draft.guided?'checked':''}>Open in AI Teacher after creation</label>
 <p role="alert" class="error"></p><div class="row between">${button('Home','Cancel','','outline')}<button type="submit" class="primary">${icon('spark')}Create lesson</button></div></form></section>`
 }
+function localTutorGuide(){
+ if(privateTutor)return ''
+ const repo='https://github.com/omm001/orbit-ai-classroom'
+ const setupLabel=say('Set up free local AI','मुफ़्त लोकल AI सेट अप करें','Free local AI set up karo')
+ const details=say(
+  'Get new explanations, examples and answers on your computer. No API key is needed. The first setup downloads about 1.33 GB of models.',
+  'अपने कंप्यूटर पर अपने नोट्स से नए उदाहरण और जवाब पाएँ। API कुंजी की ज़रूरत नहीं है। पहली बार लगभग 1.33 GB के मॉडल डाउनलोड होंगे।',
+  'Apne computer par notes se explanations, examples aur answers pao. API key ki zaroorat nahi hai. Pehli baar lagbhag 1.33 GB ke models download honge.')
+ return `<details class="panel small" id="localTutorGuide"><summary>${setupLabel}</summary>
+ <div class="stack tight"><p>${details}</p>
+ <p><a href="${repo}/archive/refs/heads/main.zip" target="_blank" rel="noreferrer noopener">${say('Download the project ZIP','प्रोजेक्ट ZIP डाउनलोड करें','Project ZIP download karo')}</a> ${say('and extract it. With Python 3.12 installed, open the extracted folder in a terminal.','और उसे निकालें। Python 3.12 इंस्टॉल करके उस फ़ोल्डर में टर्मिनल खोलें।','aur extract karo. Python 3.12 install karke us folder mein terminal kholo.')}</p>
+ <div class="row"><b>Windows</b><code>py -3.12 start.py</code></div>
+ <div class="row"><b>macOS / Linux</b><code>python3 start.py</code></div>
+ <p>${say('Confirm setup to open Orbit AI in your browser. Use Save backup below to take your lessons with you.','सेटअप की पुष्टि करें। Orbit AI ब्राउज़र में खुलेगा। अपने पाठ ले जाने के लिए नीचे Save backup चुनें।','Setup confirm karo. Orbit AI browser mein khulega. Lessons transfer karne ke liye neeche Save backup chuno.')}</p>
+ <a href="${repo}#add-the-optional-local-tutor" target="_blank" rel="noreferrer noopener">${say('Setup help and requirements','सेटअप की जानकारी और ज़रूरतें','Setup help aur requirements')}</a></div></details>`
+}
 function setup(){
 const p=provider()
 return `<section class="cap stack">${heading('Settings','',button('return','Done','tick','outline'))}
 <div class="box stack"><h2>Teaching model</h2><form class="stack" id="connect"><label>Provider<select name="provider" id="provider">${engine.providers.map(a=>`<option value="${a.id}" ${p.id===a.id?'selected':''}>${a.name}</option>`).join('')}</select></label>
-<div class="stack" id="connection">${connectionFields(p)}</div><p class="error" role="alert"></p><div class="row">${button('disconnect','Use on device','','outline')}<button class="primary" type="submit">Apply model</button></div></form></div>
+<div class="stack" id="connection">${connectionFields(p)}</div><p class="error" role="alert"></p><div class="row">${button('disconnect','Use on device','','outline')}<button class="primary" type="submit">Apply model</button></div></form>${localTutorGuide()}</div>
 <div class="box stack"><h2>Reading</h2>${languagePicker('settingsLang')}<div class="row between"><b>Appearance</b>${button('dark',db.dark?'Light mode':'Dark mode','sun','outline')}</div><label>Narration speed<select id="speed">${opts([0.75,1,1.25,1.5],db.speed)}</select></label></div>
 <div class="box stack"><h2>Backups</h2><p class="muted small">${storage?'Study data is saved in this browser.':'Storage is unavailable here. Back up before closing.'} A backup contains your notes, drawings, tutor history and scores. Keep it private.</p>
 <div class="row">${button('backup','Save backup','down','outline')}${button('copybackup','Show backup text','book','outline')}</div>
@@ -822,7 +864,7 @@ function guideStage(){
  const speaker=connected?'AI Teacher':'Study guide'
  const teacherLogo=robot.replace('viewBox="0 0 420 300"','viewBox="44 0 332 300"')
  const waiting=guidePending?`<div class="teachWait row" role="status"><span>${guidePending.mode==='question'?'Thinking about your question':guidePending.mode==='review'?'Preparing feedback':guidePending.mode==='simplify'?'Finding a simpler explanation':'Preparing your explanation'}</span><i></i><i></i><i></i></div>`:''
- const privacy=local?'This guide uses your slides and works offline. Connect a model in Settings for AI teaching.':external?'Requests send this slide and your question to '+provider().name+'. Charges may apply.':'Qwen runs in this private workspace. Check AI explanations against your notes.'
+ const privacy=local?(privateTutor?'Choose Orbit AI in Settings for free local explanations.':say('This guide uses your slides and works offline.','यह गाइड आपकी स्लाइड से ऑफ़लाइन पढ़ाती है।','Yeh guide tumhari slides se offline padhati hai.')):external?'Requests send this slide and your question to '+provider().name+'. Charges may apply.':'Qwen runs in this private workspace. Check AI explanations against your notes.'
  const source=`<details class="sourceBox" ${!last||guidePending?.mode==='teach'?'open':''}><summary>View lesson text</summary><div class="small pre">${e(s.body)}${s!==c.slides[r.i]?'<p class="muted small">'+e(c.slides[r.i].body)+'</p>':''}${s.excerpt?'<p class="muted small">'+e(s.excerpt)+'</p>':''}</div></details>`
  const assistant=last?`<div class="teacherTurn stack tight">${last.question?'<div class="bubble self small"><strong>You</strong><p>'+e(last.question)+'</p></div>':''}<div class="teacherHead"><span class="teacherLabel row">${icon('spark',17)}${e(last.mode==='simplify'?'In simpler words':last.mode==='question'?'Your question':last.by==='On device'?'Study guide':'Teacher explanation')}</span><div class="row">${last.by!==provider().name?pill(last.by):''}${button('guide:listen',voice?'Stop':'Listen',voice?'stop':'speaker','outline')}</div></div><p class="teacherText" lang="${guideLang==='Hindi'?'hi':guideLang==='Hinglish'?'hi-Latn':teacherLanguages[guideLang]||'und'}" aria-live="polite">${e(last.text)}</p></div>`:''
  const transcript=talk.length>1?`<details class="sourceBox"><summary>Previous explanations (${talk.length-1})</summary><div class="teacherLog stack tight">${talk.slice(0,-1).reverse().map(x=>`<div class="bubble">${x.question?'<strong>'+e(x.question)+'</strong>':''}<p class="pre">${e(x.text)}</p></div>`).join('')}</div></details>`:''
@@ -871,7 +913,8 @@ function guideStage(){
  <div class="stack teacherSettings tight"><div class="row between"><strong class="small">Teacher settings</strong>${button('settings',provider().name,'settings','link')}</div>
  <p class="teacherNote muted">${e(languageHelp())}</p>
  <label class="checkRow"><input type="checkbox" id="teacherAuto" ${guideAuto?'checked':''}>Read replies aloud</label>
- <p class="muted teacherNote">${e(privacy)}</p></div>
+ <p class="muted teacherNote">${e(privacy)}</p>
+ ${local&&!privateTutor?button('settings:setup',say('Set up free local AI','मुफ़्त लोकल AI सेट अप करें','Free local AI set up karo'),'spark','soft'):''}</div>
  </aside></div>`
 }
 
@@ -1637,6 +1680,12 @@ if(guideActive()&&['tab','freshCards','freshQuiz','slide'].includes(tag)){guideR
 if(tag==='return'){goto(previousScreen);return}
 if(tag==='Library')tool=''
 if(tag==='new'&&(tool==='AI Teacher'||guideLang!=='Automatic'))draft.guided=true
+if(tag==='settings'&&key==='setup'){
+ goto('settings')
+ const guide=$('#localTutorGuide')
+ if(guide){guide.open=true;guide.querySelector('summary').focus();guide.scrollIntoView({block:'center'})}
+ return
+}
 if(Object.hasOwn(screens,tag)){goto(tag);return}
 if(tag==='pick'){tool=key;goto('Library');return}
 if(tag==='open'||tag==='use'){openLesson(key,tag==='use'?tool:'Lesson');return}

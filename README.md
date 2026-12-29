@@ -2,9 +2,14 @@
 
 Orbit turns study notes into guided classes, quizzes and flashcards. It includes an animated teacher, voice playback, an interactive 3D concept map, a whiteboard and spaced repetition.
 
-**[Download the free app](https://github.com/omm001/orbit-ai-classroom/raw/refs/heads/main/Orbit.html)** · **[Download the source ZIP](https://github.com/omm001/orbit-ai-classroom/archive/refs/heads/main.zip)**
+**[Download the free app (ZIP)](https://github.com/omm001/orbit-ai-classroom/raw/refs/heads/main/downloads/Orbit-Standalone.zip)** · **[Full project with AI setup (ZIP)](https://github.com/omm001/orbit-ai-classroom/archive/refs/heads/main.zip)**
 
-Save `Orbit.html` to your device and open it in a modern browser. If you see HTML on GitHub, use **Download raw file**. On-device study needs no account, installation or API key. To generate new explanations from your notes, install the [optional local tutor](#add-the-optional-local-tutor).
+Extract the ZIP and open `Orbit.html` in a modern browser. Choose **Teaching language → English, हिन्दी or Hinglish**. Select **AI Teacher** to try a guided class or **Create lesson** to add your notes.
+
+| What you want | What to download |
+| --- | --- |
+| Study instantly with the built-in lessons, note-based slides, passage lookup, quizzes and flashcards | **Free app**. No account, installation or API key needed. |
+| Have AI write lessons, translate your notes or answer new questions | **Full project with AI setup**. Run the [free local tutor](#add-the-optional-local-tutor) on your computer. No API key or subscription needed. |
 
 ## Choose a teaching language
 
@@ -50,7 +55,26 @@ Keep each file under 24 MB and the combined text within 120,000 characters per l
 
 ## Add the optional local tutor
 
-Use Python 3.12 and a recent C/C++ toolchain such as GCC and G++ with CMake. Installing `llama-cpp-python` may compile native code. Run the following commands from this project directory.
+### Start with one command
+
+1. [Download the full project](https://github.com/omm001/orbit-ai-classroom/archive/refs/heads/main.zip) and extract it to a writable folder on your computer.
+2. Install [64-bit Python 3.12](https://www.python.org/downloads/) with pip and venv. Windows x64 and Apple silicon Macs can use prebuilt CPU packages with CPython 3.12. For Linux and other platforms, install a C/C++ compiler and CMake. On Debian or Ubuntu, the relevant packages are `build-essential`, `cmake` and `python3-venv`.
+3. Open a terminal in the folder containing `start.py`. Run the command for your system.
+
+| Windows | macOS or Linux |
+| --- | --- |
+| `py -3.12 start.py` | `python3 start.py` |
+
+Enter **y** to approve first-time setup. Orbit creates a private Python environment in `.orbit-venv`, downloads the models into `models` and opens the classroom in your browser. Keep the terminal open while studying. Use the same command to restart the teacher or resume interrupted setup. Use `--no-browser` to print the address without opening a tab or `--port 3001` if port 3000 is in use. A different browser address has its own library.
+
+The downloader verifies the SHA-256 hashes of [Qwen2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) and both [Argos Translate](https://github.com/argosopentech/argospm-index) English/Hindi packs. The model downloads total about 1.33 GB, in addition to Python packages. Qwen downloads can resume and interrupted language packs restart. After setup, local teaching runs on your computer without an internet connection or per-request fees.
+
+**Moving from the standalone file?** Use **Settings → Save backup** in the file, then **Settings → Restore a backup** in the local classroom. Restoring replaces that classroom’s existing library.
+
+<details>
+<summary>Manual installation in your own virtual environment</summary>
+
+Run these commands from the extracted project directory.
 
 ```sh
 python -m venv .venv
@@ -60,7 +84,11 @@ python get_model.py
 python server.py
 ```
 
-On Windows PowerShell, replace the activation line with `.\.venv\Scripts\Activate.ps1`. The downloader verifies the SHA-256 hashes of [Qwen2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) and both [Argos Translate](https://github.com/argosopentech/argospm-index) English/Hindi packs. The first download totals about 1.33 GB. Run the downloader again to resume Qwen or retry an interrupted language pack download. The local models use your computer's CPU and have no per-request API fee.
+On Windows PowerShell, use `.\.venv\Scripts\Activate.ps1` to activate the virtual environment. On macOS and Linux you may need `python3` for the first command.
+
+</details>
+
+### Create your first AI lesson
 
 Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/) and select **Settings → Teaching model → Orbit AI → Apply model** if needed. The standalone HTML file always opens independently of this server. Keep the default loopback address for personal use. The server has no login or access controls. Press `Ctrl+C` to stop it.
 
@@ -85,7 +113,7 @@ Orbit's code and original lessons are available under the [MIT License](LICENSE)
 
 ## Browser tests
 
-With the server running on port 3000, use a second terminal in the same virtual environment.
+With the server running on port 3000, use a second terminal in a Python virtual environment.
 
 ```sh
 python -m pip install playwright python-docx python-pptx reportlab
@@ -97,6 +125,11 @@ python tests/tutor.py
 python tests/teacher.py
 python tests/teacher.py --ai
 python tests/languages.py
+python tests/languages.py --ai
 ```
 
-The tutor test and the teacher test with `--ai` need Qwen. Browser tests use fresh profiles and synthetic notes. Set `CHROMIUM_PATH` to use an existing Chromium installation. When testing with the server, `/Orbit.html` always loads the standalone edition and `/` enables the optional tutor if it is installed.
+The tutor test and tests using `--ai` need Qwen. The multilingual AI test also needs the translation packs. Browser tests use fresh profiles and synthetic notes. Set `CHROMIUM_PATH` to use an existing Chromium installation. When testing with the server, `/Orbit.html` always loads the standalone edition and `/` enables the optional tutor if it is installed.
+
+## Package the standalone app
+
+The small download contains the same `Orbit.html` and `LICENSE` as the source tree. After editing either file, refresh the ZIP from the project directory with `python -m zipfile -c downloads/Orbit-Standalone.zip Orbit.html LICENSE`.

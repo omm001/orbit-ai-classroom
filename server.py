@@ -334,8 +334,23 @@ if __name__=='__main__':
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=3000)
     parser.add_argument('--offline',action='store_true',help='Skip loading the language model.')
+    parser.add_argument('--open-browser',action='store_true',help='Open the local classroom in a browser.')
     args=parser.parse_args()
-    if not args.offline and WEIGHTS.exists():
-        install_tutor()
-    print('Orbit online at port',args.port,'with private AI' if model else 'in on-device mode',flush=True)
-    ThreadingHTTPServer((args.host,args.port), Handler).serve_forever()
+    try:
+        httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    except OSError as err:
+        parser.exit(1, f'Could not start Orbit on {args.host}:{args.port}. {err}\n'
+                       'If the port is busy, choose another with --port 3001.\n')
+    with httpd:
+        if not args.offline and WEIGHTS.exists():
+            install_tutor()
+        url = f'http://{args.host}:{httpd.server_port}/'
+        print('Orbit is ready at', url, 'with private AI' if model else 'in on-device mode',
+              '\nKeep this terminal open. Press Ctrl+C to stop Orbit.', flush=True)
+        if args.open_browser and args.host in ('127.0.0.1', 'localhost'):
+            import webbrowser
+            Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
